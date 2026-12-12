@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { AccountCard } from "@/components/auth/AccountCard";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { NavLinks, NavLinksFallback, TabBar, TabBarFallback } from "@/components/layout/Sidebar";
 import { IconBox } from "@/components/ui/Icons";
 
-/** Signed-in shell: iPadOS sidebar on wide screens, iPhone tab bar on phones. */
+/**
+ * Signed-in shell: iPadOS sidebar on wide screens, iPhone tab bar on phones.
+ * Pages in (staff)/ are open to every role; pages in (manager)/ are wrapped in a manager guard.
+ */
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <>
+    <AuthProvider>
       <div className="flex min-h-screen">
         <aside className="glass sticky top-0 hidden h-screen w-56 shrink-0 flex-col px-2 pt-4 pb-3 shadow-[inset_-0.5px_0_0_var(--ios-separator)] md:flex">
           <div className="mb-3 flex items-center gap-2 px-2.5">
@@ -30,6 +34,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={<TabBarFallback />}>
         <TabBar />
       </Suspense>
-    </>
+    </AuthProvider>
   );
 }

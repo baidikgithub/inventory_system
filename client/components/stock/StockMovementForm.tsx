@@ -12,6 +12,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { IconArrowDown, IconArrowUp, IconSliders } from "@/components/ui/Icons";
 import { PullDownMenu } from "@/components/ui/Menu";
 import { TxnIcon } from "@/components/ui/TransactionBadge";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { can } from "@/lib/roles";
 
 type Mode = "receipt" | "issue" | "adjustment";
 
@@ -27,6 +29,9 @@ const MODES: { id: Mode; tab: string; label: string; short: string; help: string
 const EMPTY = { product_id: "", quantity: "", unit_cost: "", supplier_id: "", reference: "", note: "" };
 
 export function StockMovementForm() {
+  const { user } = useAuth();
+  // Adjustments correct stock without goods moving, so only managers may make them.
+  const modes = can.adjustStock(user) ? MODES : MODES.filter((m) => m.id !== "adjustment");
   const [mode, setMode] = useState<Mode>("receipt");
   const [form, setForm] = useState(EMPTY);
   const [last, setLast] = useState<StockTransaction | null>(null);
@@ -102,7 +107,7 @@ export function StockMovementForm() {
         value={mode}
         onChange={switchMode}
         leading={<TxnIcon type={MODES.find((m) => m.id === mode)!.type} size={30} />}
-        options={MODES.map((m) => ({ value: m.id, label: m.tab, description: m.short, icon: m.icon }))}
+        options={modes.map((m) => ({ value: m.id, label: m.tab, description: m.short, icon: m.icon }))}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

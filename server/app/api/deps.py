@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.exceptions import UnauthorizedError
+from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.models import User
 from app.schemas.common import PageParams
 from app.services import auth_service
@@ -25,6 +25,17 @@ def require_user(db: DbSession, token: Annotated[str | None, Depends(session_tok
 
 
 CurrentUser = Annotated[User, Depends(require_user)]
+
+
+def require_manager(user: CurrentUser) -> User:
+    if not user.is_manager:
+        raise ForbiddenError("Only managers can do this")
+    return user
+
+
+ManagerUser = Annotated[User, Depends(require_manager)]
+# For route decorators: `@router.post(..., dependencies=MANAGER_ONLY)`.
+MANAGER_ONLY = [Depends(require_manager)]
 
 
 def page_params(

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import unit_of_work
-from app.core.exceptions import ConflictError, TooManyRequestsError, UnauthorizedError
+from app.core.exceptions import AccountInactiveError, ConflictError, TooManyRequestsError, UnauthorizedError
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     hash_password,
@@ -17,7 +17,7 @@ from app.core.security import (
     token_digest,
     verify_password,
 )
-from app.models import User, UserSession
+from app.models import User, UserRole, UserSession
 from app.models.base import utcnow
 from app.schemas.auth import SignInIn, SignUpIn
 
@@ -67,14 +67,23 @@ def _start_session(db: Session, user: User) -> str:
     return token
 
 
-def sign_up(db: Session, data: SignUpIn) -> tuple[User, str]:
+def sign_up(db: Session, data: SignUpIn) -> tuple[User, str | None]:
+    """The very first account becomes the manager and is signed in straight away. Everyone after
+    that joins as staff and must be approved by a manager first (no session is started)."""
     with unit_of_work(db):
         if db.scalar(select(User.id).where(User.email == data.email)) is not None:
             raise ConflictError("An account with this email already exists", details={"field": "email"})
-        user = User(name=data.name, email=data.email, password_hash=hash_password(data.password))
+        first = db.scalar(select(User.id).limit(1)) is None
+        user = User(
+            name=data.name,
+            email=data.email,
+            password_hash=hash_password(data.password),
+            role=UserRole.MANAGER if first else UserRole.STAFF,
+            is_active=first,
+        )
         db.add(user)
         db.flush()
-        token = _start_session(db, user)
+        token = _start_session(db, user) if first else None
     return user, token
 
 
@@ -83,9 +92,12 @@ def sign_in(db: Session, data: SignInIn) -> tuple[User, str]:
     user = db.scalar(select(User).where(User.email == data.email))
     # Always run one hash check, so unknown emails are not faster than wrong passwords.
     ok = verify_password(data.password, user.password_hash if user else DUMMY_PASSWORD_HASH)
-    if not (user and ok and user.is_active):
+    if not (user and ok):
         _record_failure(data.email)
         raise UnauthorizedError("Incorrect email or password")
+    # Only said after a correct password, so it does not reveal which emails have accounts.
+    if not user.is_active:
+        raise AccountInactiveError("Your account is not active yet. Ask a manager to approve it.")
     with _lock:
         _failures.pop(data.email, None)
     with unit_of_work(db):

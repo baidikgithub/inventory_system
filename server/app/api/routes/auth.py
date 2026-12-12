@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app.api.deps import CurrentUser, DbSession, session_token
 from app.core.config import get_settings
-from app.schemas.auth import SignInIn, SignUpIn, UserRead
+from app.schemas.auth import SignInIn, SignUpIn, SignUpResult, UserRead
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -23,12 +23,14 @@ def _set_session_cookie(response: Response, token: str) -> None:
     )
 
 
-@router.post("/signup", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@router.post("/signup", response_model=SignUpResult, status_code=status.HTTP_201_CREATED)
 def sign_up(data: SignUpIn, db: DbSession, response: Response):
-    """Create an account and sign in."""
+    """Create an account. The first account becomes the manager and is signed in; later accounts
+    are staff and wait for a manager's approval (`signed_in: false`)."""
     user, token = auth_service.sign_up(db, data)
-    _set_session_cookie(response, token)
-    return user
+    if token:
+        _set_session_cookie(response, token)
+    return SignUpResult(**UserRead.model_validate(user).model_dump(), signed_in=token is not None)
 
 
 @router.post("/signin", response_model=UserRead)

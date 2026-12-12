@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from app.api.deps import ERRORS, DbSession, Paging
+from app.api.deps import ERRORS, MANAGER_ONLY, DbSession, Paging
 from app.schemas.common import Page
 from app.schemas.product import ProductCreate, ProductRead, ProductSort, ProductUpdate, StockStatus
 from app.schemas.stock import TransactionRead
@@ -32,7 +32,7 @@ def list_products(
     )
 
 
-@router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED, dependencies=MANAGER_ONLY)
 def create_product(data: ProductCreate, db: DbSession):
     return product_service.create_product(db, data)
 
@@ -42,12 +42,12 @@ def get_product(product_id: int, db: DbSession):
     return product_service.get_product(db, product_id)
 
 
-@router.put("/{product_id}", response_model=ProductRead)
+@router.put("/{product_id}", response_model=ProductRead, dependencies=MANAGER_ONLY)
 def update_product(product_id: int, data: ProductUpdate, db: DbSession):
     return product_service.update_product(db, product_id, data)
 
 
-@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=MANAGER_ONLY)
 def delete_product(product_id: int, db: DbSession):
     product_service.delete_product(db, product_id)
 

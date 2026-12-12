@@ -165,3 +165,18 @@ export const IconChevronUpDown = (p: IconProps) => (
     <path d="m8 15 4 4 4-4" />
   </Svg>
 );
+
+export const IconShield = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3.5 5 6.2v5.3c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6.2L12 3.5Z" />
+    <path d="m9.2 12.2 2 2 3.8-4" />
+  </Svg>
+);
+
+export const IconPersonPlus = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="10" cy="8" r="3.5" />
+    <path d="M3.5 19.5c.6-3.3 3.2-5.5 6.5-5.5s5.9 2.2 6.5 5.5" />
+    <path d="M19 8v6M16 11h6" />
+  </Svg>
+);

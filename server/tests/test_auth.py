@@ -97,7 +97,9 @@ def test_deactivated_user_cannot_sign_in_or_use_session(anon_client, make_client
     db.commit()
     assert anon_client.get("/api/auth/me").status_code == 401
     r = make_client().post("/api/auth/signin", json={"email": SIGNUP["email"], "password": SIGNUP["password"]})
-    assert r.status_code == 401
+    # Told only after the correct password, so it does not reveal which emails exist.
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == "account_inactive"
 
 
 def test_repeated_failures_are_throttled(anon_client, make_client):

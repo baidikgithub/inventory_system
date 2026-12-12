@@ -2,7 +2,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, status
 
-from app.api.deps import ERRORS, DbSession, Paging
+from app.api.deps import ERRORS, MANAGER_ONLY, DbSession, Paging
 from app.models import TransactionType
 from app.schemas.common import Page
 from app.schemas.stock import (
@@ -28,9 +28,14 @@ def issue_stock(data: StockIssueCreate, db: DbSession):
     return stock_service.issue_stock(db, data)
 
 
-@router.post("/stock/adjustments", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/stock/adjustments",
+    response_model=TransactionRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=MANAGER_ONLY,
+)
 def adjust_stock(data: StockAdjustmentCreate, db: DbSession):
-    """Stock-take correction (signed quantity). A reason note is required."""
+    """Stock-take correction (signed quantity). Managers only; a reason note is required."""
     return stock_service.adjust_stock(db, data)
 
 

@@ -5,6 +5,8 @@ import { api, ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { useApi, useDebounced } from "@/lib/hooks";
 import { useCategoryOptions, useSupplierOptions } from "@/lib/lookups";
+import { can } from "@/lib/roles";
+import { useAuth } from "@/components/auth/AuthProvider";
 import type { Product } from "@/lib/types";
 import { SearchField } from "@/components/ui/Controls";
 import { Alert, EmptyState, Loading } from "@/components/ui/Feedback";
@@ -19,6 +21,10 @@ import { ProductHistory } from "./ProductHistory";
 const PAGE_SIZE = 15;
 
 export function ProductsView() {
+  const { user } = useAuth();
+  const canEdit = can.editProducts(user);
+  // Staff open a product's stock history; managers open the editor.
+  const open = (p: Product) => (canEdit ? setEditing(p) : setHistory(p));
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [supplierId, setSupplierId] = useState("");
@@ -74,9 +80,11 @@ export function ProductsView() {
         title="Products"
         description="Catalogue, pricing, reorder levels and current stock."
         actions={
-          <button className="btn btn-primary" onClick={() => setEditing(null)}>
-            <IconPlus size={18} strokeWidth={2.4} /> New product
-          </button>
+          canEdit && (
+            <button className="btn btn-primary" onClick={() => setEditing(null)}>
+              <IconPlus size={18} strokeWidth={2.4} /> New product
+            </button>
+          )
         }
       />
 
@@ -138,7 +146,7 @@ export function ProductsView() {
               <li key={p.id} className="pl-3">
                 <div className={`flex items-center gap-2 py-2 pr-3 ${i ? "hairline-t" : ""}`}>
                   <div className="min-w-0 flex-1">
-                    <button className="block w-full cursor-pointer text-left" onClick={() => setEditing(p)}>
+                    <button className="block w-full cursor-pointer text-left" onClick={() => open(p)}>
                       <p className={`truncate font-medium ${p.is_active ? "" : "text-label-3"}`}>{p.name}</p>
                       <p className="truncate text-[13px] text-label-2">
                         <span className="font-mono">{p.sku}</span> · {formatMoney(p.unit_price)}
@@ -148,10 +156,10 @@ export function ProductsView() {
                     <div className="mt-1 flex items-center gap-2">
                       <StockBadge qty={p.quantity_on_hand} reorder={p.reorder_level} />
                       <button className="cursor-pointer text-[13px] text-tint" onClick={() => setHistory(p)}>History</button>
-                      <button className="cursor-pointer text-[13px] text-ios-red" onClick={() => remove(p)}>Delete</button>
+                      {canEdit && <button className="cursor-pointer text-[13px] text-ios-red" onClick={() => remove(p)}>Delete</button>}
                     </div>
                   </div>
-                  <button className="flex cursor-pointer items-center gap-2 text-right" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>
+                  <button className="flex cursor-pointer items-center gap-2 text-right" onClick={() => open(p)} aria-label={canEdit ? `Edit ${p.name}` : `Stock history for ${p.name}`}>
                     <span>
                       <span className="block text-[17px] font-semibold tabular-nums">{p.quantity_on_hand}</span>
                       <span className="block text-[12px] text-label-2">{p.unit}</span>
@@ -196,8 +204,12 @@ export function ProductsView() {
                     <td><StockBadge qty={p.quantity_on_hand} reorder={p.reorder_level} /></td>
                     <td className="whitespace-nowrap text-right">
                       <button className="btn btn-ghost btn-sm" onClick={() => setHistory(p)}>History</button>
-                      <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Edit</button>
-                      <button className="btn btn-destructive btn-sm" onClick={() => remove(p)}>Delete</button>
+                      {canEdit && (
+                        <>
+                          <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Edit</button>
+                          <button className="btn btn-destructive btn-sm" onClick={() => remove(p)}>Delete</button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}

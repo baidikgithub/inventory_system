@@ -74,7 +74,7 @@ def anon_client(make_client) -> TestClient:
 
 @pytest.fixture
 def client(make_client) -> TestClient:
-    """Signed in as a test user (the session cookie is kept by the client)."""
+    """Signed in as the first account, which is the manager (the session cookie is kept)."""
     c = make_client()
     r = c.post("/api/auth/signup", json={"name": "Test User", "email": "tester@example.com", "password": TEST_PASSWORD})
     assert r.status_code == 201, r.text
@@ -128,3 +128,17 @@ def make_product(client):
         return r.json()
 
     return _make
+
+
+@pytest.fixture
+def staff_client(client, make_client) -> TestClient:
+    """Signed in as a staff member: signs up, is approved by the manager (`client`), signs in."""
+    c = make_client()
+    body = {"name": "Sam Staff", "email": "staff@example.com", "password": TEST_PASSWORD}
+    r = c.post("/api/auth/signup", json=body)
+    assert r.status_code == 201 and r.json()["signed_in"] is False, r.text
+    r = client.patch(f"/api/users/{r.json()['id']}", json={"is_active": True})
+    assert r.status_code == 200, r.text
+    r = c.post("/api/auth/signin", json={"email": body["email"], "password": TEST_PASSWORD})
+    assert r.status_code == 200, r.text
+    return c

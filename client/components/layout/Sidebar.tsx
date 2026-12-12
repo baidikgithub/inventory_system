@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { IconEllipsis } from "@/components/ui/Icons";
+import { canOpen } from "@/lib/roles";
 import { NAV, TAB_ROUTES } from "./nav";
-
-const MORE_ROUTES = ["/more", "/transactions", "/suppliers", "/categories"];
 
 const matches = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -21,9 +21,10 @@ export function NavLinksFallback() {
 }
 
 function NavList({ isActive }: { isActive: (href: string) => boolean }) {
+  const { user } = useAuth();
   return (
     <nav className="flex flex-col gap-0.5">
-      {NAV.map(({ href, label, Icon, color }) => {
+      {NAV.filter((n) => canOpen(user, n.href)).map(({ href, label, Icon, color }) => {
         const active = isActive(href);
         return (
           <Link
@@ -52,7 +53,11 @@ function NavList({ isActive }: { isActive: (href: string) => boolean }) {
 
 export function TabBar() {
   const pathname = usePathname();
-  return <TabList isActive={(href) => (href === "/more" ? MORE_ROUTES.some((r) => matches(pathname, r)) : matches(pathname, href))} />;
+  const { user } = useAuth();
+  const tabs = TAB_ROUTES[user?.role ?? "STAFF"];
+  // "More" is highlighted on /more and on every page that is not a tab of its own.
+  const onMore = pathname === "/more" || !tabs.some((t) => matches(pathname, t));
+  return <TabList isActive={(href) => (href === "/more" ? onMore : matches(pathname, href))} />;
 }
 
 export function TabBarFallback() {
@@ -60,8 +65,10 @@ export function TabBarFallback() {
 }
 
 function TabList({ isActive }: { isActive: (href: string) => boolean }) {
+  const { user } = useAuth();
+  const routes = TAB_ROUTES[user?.role ?? "STAFF"];
   const tabs = [
-    ...NAV.filter((n) => TAB_ROUTES.includes(n.href)),
+    ...NAV.filter((n) => routes.includes(n.href)),
     { href: "/more", label: "More", short: "More", Icon: IconEllipsis, color: "" },
   ];
   return (

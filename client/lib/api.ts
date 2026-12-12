@@ -15,9 +15,11 @@ import type {
   Supplier,
   SignInInput,
   SignUpInput,
+  SignUpResult,
   SupplierInput,
   TransactionType,
   User,
+  UserUpdate,
 } from "./types";
 
 /**
@@ -144,8 +146,12 @@ export const api = {
   auth: {
     me: () => get<User>("/auth/me"),
     signIn: (body: SignInInput) => post<User>("/auth/signin", body),
-    signUp: (body: SignUpInput) => post<User>("/auth/signup", body),
+    signUp: (body: SignUpInput) => post<SignUpResult>("/auth/signup", body),
     signOut: () => post<void>("/auth/signout"),
+  },
+  users: {
+    list: () => get<User[]>("/users"),
+    update: (id: number, body: UserUpdate) => request<User>("PATCH", `/users/${id}`, { body }),
   },
   dashboard: () => get<DashboardSummary>("/dashboard/summary"),
 

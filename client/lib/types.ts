@@ -178,11 +178,25 @@ export interface PurchaseOrderInput {
   items: { product_id: number; quantity: number; unit_cost: number }[];
 }
 
+export type UserRole = "MANAGER" | "STAFF";
+
 export interface User {
   id: number;
   name: string;
   email: string;
+  role: UserRole;
+  is_active: boolean;
   created_at: string;
+}
+
+/** `signed_in` is false when a manager still has to approve the new account. */
+export interface SignUpResult extends User {
+  signed_in: boolean;
+}
+
+export interface UserUpdate {
+  role?: UserRole;
+  is_active?: boolean;
 }
 
 export interface SignUpInput {

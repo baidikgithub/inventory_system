@@ -55,4 +55,8 @@ def init_db(bind: Engine | None = None) -> None:
     # Import models so they register with Base.metadata before create_all.
     from app import models  # noqa: F401
 
-    Base.metadata.create_all(bind=bind or engine)
+    from app.core import migrations
+
+    target = bind or engine
+    Base.metadata.create_all(bind=target)
+    migrations.upgrade(target)

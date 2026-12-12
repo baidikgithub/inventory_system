@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import EmailStr, Field, field_validator
 
+from app.models import UserRole
 from app.schemas.common import Schema
 
 
@@ -37,4 +38,17 @@ class UserRead(Schema):
     id: int
     name: str
     email: str
+    role: UserRole
+    is_active: bool
     created_at: datetime
+
+
+class SignUpResult(UserRead):
+    """`signed_in` is false when the account must first be approved by a manager."""
+
+    signed_in: bool
+
+
+class UserUpdate(Schema):
+    role: UserRole | None = None
+    is_active: bool | None = None

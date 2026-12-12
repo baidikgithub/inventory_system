@@ -45,6 +45,16 @@ class UnauthorizedError(AppError):
     code = "unauthorized"
 
 
+class ForbiddenError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "forbidden"
+
+
+class AccountInactiveError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "account_inactive"
+
+
 class TooManyRequestsError(AppError):
     status_code = status.HTTP_429_TOO_MANY_REQUESTS
     code = "too_many_requests"

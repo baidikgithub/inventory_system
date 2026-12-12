@@ -198,3 +198,31 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/* ---- Sign-in / sign-up hero ---------------------------------------------------------------- */
+.auth-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.35) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+}
+@keyframes auth-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes auth-chip-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.auth-chip {
+  animation: auth-chip-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both, auth-float 6s ease-in-out 700ms infinite;
+}
+.wh-float { animation: auth-float 7s ease-in-out infinite; }
+.wh-float-slow { animation: auth-float 9s ease-in-out 1s infinite; }
+@keyframes auth-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-chip, .wh-float, .wh-float-slow { animation: none; }
+}

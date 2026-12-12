@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { can } from "@/lib/roles";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api";
 import { formatDateTime, formatMoney, formatNumber, formatSigned } from "@/lib/format";
@@ -29,24 +31,32 @@ function Widget({
   label: string;
   value: string;
   hint?: string;
-  href: string;
+  /** Omit to show the tile without a link (e.g. a page this user cannot open). */
+  href?: string;
 }) {
-  return (
-    <Link href={href} className="card block p-3 transition active:scale-[0.98]">
+  const body = (
+    <>
       <div className="flex items-center justify-between">
         <IconTile color={color} size={32}>{icon}</IconTile>
-        <IconChevronRight size={16} strokeWidth={2.4} className="text-label-3" />
+        {href && <IconChevronRight size={16} strokeWidth={2.4} className="text-label-3" />}
       </div>
       <p className="mt-2 text-[28px] leading-8 font-bold tracking-tight tabular-nums">{value}</p>
       <p className="mt-0.5 text-[13px] font-semibold text-label-2">{label}</p>
       {hint && <p className="text-[12px] text-label-3">{hint}</p>}
-    </Link>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="card block p-3 transition active:scale-[0.98]">{body}</Link>
+  ) : (
+    <div className="card p-3">{body}</div>
   );
 }
 
 const txnLabel = { RECEIPT: "Received", ISSUE: "Issued", ADJUSTMENT: "Adjusted" } as const;
 
 export function DashboardView() {
+  const { user } = useAuth();
+  const manager = can.managePurchaseOrders(user);
   const { data, error, loading, reload } = useApi(() => api.dashboard(), []);
 
   if (error)
@@ -65,9 +75,13 @@ export function DashboardView() {
       {data.low_stock_count > 0 && (
         <Alert tone="amber" title={`${data.low_stock_count} product${data.low_stock_count === 1 ? "" : "s"} need reordering`}>
           {data.out_of_stock_count > 0 && <>{data.out_of_stock_count} out of stock. </>}
-          <Link href="/purchase-orders" className="font-semibold text-tint">
-            Create purchase order
-          </Link>
+          {manager ? (
+            <Link href="/purchase-orders" className="font-semibold text-tint">
+              Create purchase order
+            </Link>
+          ) : (
+            <>Let a manager know so they can reorder.</>
+          )}
         </Alert>
       )}
 
@@ -75,7 +89,7 @@ export function DashboardView() {
         <Widget href="/products" icon={<IconBox size={18} />} color="bg-ios-orange" label="Active products" value={formatNumber(data.active_products)} hint={`${data.total_products} in catalogue`} />
         <Widget href="/products" icon={<IconRupee size={18} />} color="bg-ios-green" label="Stock value" value={formatMoney(data.total_stock_value).replace(/\.00$/, "")} hint={`${formatNumber(data.total_stock_units)} units on hand`} />
         <Widget href="/products" icon={<IconWarning size={18} />} color={data.low_stock_count ? "bg-ios-red" : "bg-ios-gray"} label="Low stock" value={formatNumber(data.low_stock_count)} hint={`${data.out_of_stock_count} out of stock`} />
-        <Widget href="/purchase-orders" icon={<IconDoc size={18} />} color="bg-ios-indigo" label="Open orders" value={formatNumber(data.open_purchase_orders)} hint={`${data.total_suppliers} active suppliers`} />
+        <Widget href={manager ? "/purchase-orders" : undefined} icon={<IconDoc size={18} />} color="bg-ios-indigo" label="Open orders" value={formatNumber(data.open_purchase_orders)} hint={`${data.total_suppliers} active suppliers`} />
       </div>
 
       <div className="grid gap-7 lg:grid-cols-2">

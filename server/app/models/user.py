@@ -1,10 +1,16 @@
+import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy import Boolean, Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.models.base import TimestampMixin, UTCDateTime, utcnow
+
+
+class UserRole(str, enum.Enum):
+    MANAGER = "MANAGER"  # admin: everything, including purchasing, master data and the team
+    STAFF = "STAFF"  # day-to-day: view products, receive/issue stock, view history
 
 
 class User(TimestampMixin, Base):
@@ -15,7 +21,18 @@ class User(TimestampMixin, Base):
     # Stored lower-cased, so the unique index is effectively case-insensitive.
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, native_enum=False, length=20),
+        default=UserRole.STAFF,
+        server_default=UserRole.STAFF.value,
+        nullable=False,
+    )
+    # New staff sign-ups start inactive until a manager approves them.
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    @property
+    def is_manager(self) -> bool:
+        return self.role == UserRole.MANAGER
 
     sessions: Mapped[list["UserSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
