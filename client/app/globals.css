@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------------------------------
+   iOS design tokens (Human Interface Guidelines system colors), light + dark.
+   Components use only these semantic names, so dark mode comes for free.
+   ------------------------------------------------------------------------------------------ */
+:root {
+  --ios-bg: #f2f2f7; /* systemGroupedBackground */
+  --ios-surface: #ffffff; /* secondarySystemGroupedBackground */
+  --ios-surface-2: #f2f2f7; /* tertiary */
+  --ios-label: #000000;
+  --ios-label-2: rgb(60 60 67 / 0.6);
+  --ios-label-3: rgb(60 60 67 / 0.3);
+  --ios-separator: rgb(60 60 67 / 0.18);
+  --ios-fill: rgb(118 118 128 / 0.12);
+  --ios-fill-2: rgb(118 118 128 / 0.2);
+  --ios-bar: rgb(249 249 249 / 0.78);
+  --ios-tint: #007aff;
+  --ios-red: #ff3b30;
+  --ios-green: #34c759;
+  --ios-orange: #ff9500;
+  --ios-yellow: #ffcc00;
+  --ios-teal: #30b0c7;
+  --ios-indigo: #5856d6;
+  --ios-purple: #af52de;
+  --ios-pink: #ff2d55;
+  --ios-gray: #8e8e93;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ios-bg: #000000;
+    --ios-surface: #1c1c1e;
+    --ios-surface-2: #2c2c2e;
+    --ios-label: #ffffff;
+    --ios-label-2: rgb(235 235 245 / 0.6);
+    --ios-label-3: rgb(235 235 245 / 0.3);
+    --ios-separator: rgb(84 84 88 / 0.65);
+    --ios-fill: rgb(118 118 128 / 0.24);
+    --ios-fill-2: rgb(118 118 128 / 0.32);
+    --ios-bar: rgb(29 29 31 / 0.72);
+    --ios-tint: #0a84ff;
+    --ios-red: #ff453a;
+    --ios-green: #30d158;
+    --ios-orange: #ff9f0a;
+    --ios-yellow: #ffd60a;
+    --ios-teal: #40c8e0;
+    --ios-indigo: #5e5ce6;
+    --ios-purple: #bf5af2;
+    --ios-pink: #ff375f;
+    --ios-gray: #8e8e93;
+  }
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text",
+    "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-bg: var(--ios-bg);
+  --color-surface: var(--ios-surface);
+  --color-surface-2: var(--ios-surface-2);
+  --color-label: var(--ios-label);
+  --color-label-2: var(--ios-label-2);
+  --color-label-3: var(--ios-label-3);
+  --color-separator: var(--ios-separator);
+  --color-fill: var(--ios-fill);
+  --color-fill-2: var(--ios-fill-2);
+  --color-bar: var(--ios-bar);
+  --color-tint: var(--ios-tint);
+  --color-ios-red: var(--ios-red);
+  --color-ios-green: var(--ios-green);
+  --color-ios-orange: var(--ios-orange);
+  --color-ios-yellow: var(--ios-yellow);
+  --color-ios-teal: var(--ios-teal);
+  --color-ios-indigo: var(--ios-indigo);
+  --color-ios-purple: var(--ios-purple);
+  --color-ios-pink: var(--ios-pink);
+  --color-ios-gray: var(--ios-gray);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-bg font-sans text-label;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ios-tint) 30%, transparent);
+}
+
+@keyframes ios-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes ios-pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes ios-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@layer components {
+  /* Inset grouped list container */
+  .card {
+    @apply overflow-hidden rounded-xl bg-surface;
+  }
+
+  /* Frosted-glass bars (nav bar, tab bar, sidebar) */
+  .glass {
+    @apply bg-bar;
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  /* Filled text field, iOS style */
+  .input {
+    @apply block w-full appearance-none rounded-[10px] border-0 bg-fill px-2.5 py-1.5 text-[15px] text-label
+      outline-none transition placeholder:text-label-3
+      focus:ring-2 focus:ring-tint/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  select.input {
+    @apply pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 0.75rem;
+  }
+  .input[aria-invalid="true"] {
+    @apply ring-2 ring-ios-red/50;
+  }
+
+  /* Buttons: filled capsule, tinted, plain */
+  .btn {
+    @apply inline-flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px]
+      font-semibold transition active:scale-[0.97] active:opacity-70 disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply bg-tint text-white;
+  }
+  .btn-secondary {
+    @apply bg-tint/12 text-tint;
+  }
+  .btn-danger {
+    @apply bg-ios-red text-white;
+  }
+  .btn-ghost {
+    @apply px-2 font-normal text-tint hover:opacity-70;
+  }
+  .btn-destructive {
+    @apply px-2 font-normal text-ios-red hover:opacity-70;
+  }
+  .btn-sm {
+    @apply px-2 py-0.5 text-[13px];
+  }
+
+  /* Data tables styled as grouped lists */
+  .table {
+    @apply w-full text-left text-[15px];
+  }
+  .table thead th {
+    @apply px-3 pt-2 pb-1.5 text-[12px] font-normal tracking-wide whitespace-nowrap text-label-2 uppercase;
+  }
+  .table tbody td,
+  .table tfoot td {
+    @apply px-3 py-2 align-middle;
+  }
+  .table tbody tr {
+    box-shadow: inset 0 0.5px 0 var(--ios-separator);
+  }
+  .table tbody tr:hover {
+    @apply bg-fill/50;
+  }
+
+  /* Hairline separators */
+  .hairline-b {
+    box-shadow: inset 0 -0.5px 0 var(--ios-separator);
+  }
+  .hairline-t {
+    box-shadow: inset 0 0.5px 0 var(--ios-separator);
+  }
+
+  /* Section header above a grouped card */
+  .section-title {
+    @apply mb-1 px-3 text-[13px] tracking-wide text-label-2 uppercase;
+  }
+}
+
+/* Edge/IE add their own reveal/clear buttons to inputs; the sign-in form has its own Show/Hide. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
